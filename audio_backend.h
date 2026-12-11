@@ -15,7 +15,7 @@ struct engine_config {
     unsigned int cap_channels, play_channels;
     pcm_format cap_format, play_format;
     #ifndef _WIN32
-    unsigned int virtual card, physical card;
+    unsigned int virtual_card, physical_card;
     unsigned int play_virtual_device, play_physical_device;
     unsigned int cap_virtual_device, cap_physical_device;
     const char *card_defs_xml, *backend_conf_xml;
