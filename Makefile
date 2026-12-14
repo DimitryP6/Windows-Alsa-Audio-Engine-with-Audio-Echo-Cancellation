@@ -1,7 +1,7 @@
 # Build on the board, where libtinyalsa_t1 and libsndfile are installed
-TARGET  = 0_file_player
-SOURCES = main.cpp engine.cpp file_player_engine.cpp cli.cpp control.cpp \
-          hw_mixer.cpp agm_mixer.cpp
+TARGET  = karaoke_app
+SOURCES = main.cpp engine.cpp karaoke_engine.cpp aec.cpp freq_shifter.cpp wav_io.cpp \
+          cli.cpp control.cpp agm_backend.cpp hw_mixer.cpp agm_mixer.cpp
 HEADERS = $(wildcard *.h)
 
 CXXFLAGS = -std=c++20 -Wall
