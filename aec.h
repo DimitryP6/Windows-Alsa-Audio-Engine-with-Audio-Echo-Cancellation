@@ -26,7 +26,7 @@ class Aec {
      * @param out is the echo-cancelled output (error).
      * @param num_frames is the numbers of frames in this period.
      */
-    void process(const float *mic, const float *ref, const float *out, unsigned int num_frames);
+    void process(const float *mic, const float *ref, float *out, unsigned int num_frames);
     /**
      * Returns the ERLE metric in decibels.
      */
