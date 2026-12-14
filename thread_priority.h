@@ -63,7 +63,7 @@ static inline void* raise_audio_priority() {
     return nullptr;
 }
 static inline void restore_audio_priority(void* optional_handle) {
-  return;
+  (void)optional_handle;
 }
 
 static inline void raise_control_priority() {

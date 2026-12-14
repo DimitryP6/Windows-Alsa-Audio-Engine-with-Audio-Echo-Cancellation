@@ -72,7 +72,7 @@ class Aec {
     double ref_energy = 0.0; // running square of samples.
     double power_mic = 0.0;
     double power_error = 0.0;
-}
+};
 
 
 #endif // AEC_H

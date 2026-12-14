@@ -30,7 +30,7 @@ public:
      * Returns the amount of xrusn that the audio engine has hit.
      * @return the count of xruns.
      */
-    unsigned int xruns() const
+    unsigned int xruns() const { return this->xrun_count.load(); }
 
 private:
     // Each app writes its own; run() calls it once per block
@@ -64,7 +64,7 @@ private:
 
     // stop() is called from other threads: atomic
     std::atomic<bool> running = true;
-    std:;atmoic<unsigned int> xrun_count = 0;
+    std::atomic<unsigned int> xrun_count = 0;
 
     bool ready = false;
 };
