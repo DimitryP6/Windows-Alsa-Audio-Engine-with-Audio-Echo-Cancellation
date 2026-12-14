@@ -11,7 +11,7 @@
  * and AGM connects a DSP graph to each frontent, which then open as
  * tinyalsa PCMs on the virtual card.
  */
-ckass AgmBackend : public AudioBackend {
+class AgmBackend : public AudioBackend {
   public:
     ~AgmBackend() override;
     bool   open(const engine_config &cfg, unsigned int threshold_frames) override;
@@ -38,15 +38,15 @@ private:
     AgmMixer agm_mixer;
 
     unsigned int play_bytes_per_frame = 0;
-}
+};
 
 AgmBackend::~AgmBackend() {
   if (this->cap_pcm && pcm_close(this->cap_pcm) < 0)
-    fprintf(stderr, "FAIL: capture pcm_close returned an error\n")
+    fprintf(stderr, "FAIL: capture pcm_close returned an error\n");
   if (this->play_pcm && pcm_close(this->play_pcm) < 0)
-    fprintf(stderr, "FAIL: play pcm_close returned an error\n")
+    fprintf(stderr, "FAIL: play pcm_close returned an error\n");
 }
-AgmBackend::valid_bits(pcm_format format) {
+unsigned int AgmBackend::valid_bits(pcm_format format) {
   switch (format) {
     case PCM_FORMAT_S24_3LE:
     case PCM_FORMAT_S24_LE:  return 24;
@@ -55,7 +55,7 @@ AgmBackend::valid_bits(pcm_format format) {
     }
 }
 bool AgmBackend::open(const engine_config &cfg, unsigned int threshold_frames) {
-  if (!this->apply_mixer_paths(this->cfg) || this->setup_graphs(this->cfg))
+  if (!this->apply_mixer_paths(cfg) || !this->setup_graphs(cfg))
     return false;
   pcm_config cap_config = {};
   cap_config.channels        = cfg.cap_channels;
@@ -83,39 +83,39 @@ bool AgmBackend::open(const engine_config &cfg, unsigned int threshold_frames) {
   return true;
 }
 bool AgmBackend::apply_mixer_paths(const engine_config &cfg) {
-  const bool use_xml = this->cfg.mixer_paths_xml && this->cfg->mixer_paths_xml;
-  const bool cap_path = use_xml && this->cfg.cap_mixer_path && this->cfg->cap_mixer_path;
-  const bool play_path = use_xml && this->cfg.play_mixer_path && this->cfg->play_mixer_path;
+  const bool use_xml = cfg.mixer_paths_xml && *cfg.mixer_paths_xml;
+  const bool cap_path = use_xml && cfg.cap_mixer_path && *cfg.cap_mixer_path;
+  const bool play_path = use_xml && cfg.play_mixer_path && *cfg.play_mixer_path;
   printf("mixer paths : capture %s, playback %s\n",
-          cap_path ? this->cfg.cap_mixer_path : "none", 
-          play_path ? this->cfg.play_mixer_path : "none")
+          cap_path ? cfg.cap_mixer_path : "none", 
+          play_path ? cfg.play_mixer_path : "none");
   if (!cap_path && !play_path)
     return true;
-  if (!this->hw_mixer.open(this->cfg.mixer_paths_xml, this->cfg.physical_card))
-    return false
-  if (cap_path && !this->hw_mixer.apply_path(this->cfg.cap_mixer_path))
+  if (!this->hw_mixer.open(cfg.mixer_paths_xml, cfg.physical_card))
     return false;
-  if (play_path && !this->hw_mixer.apply_path(this->cfg.play_mixer_path))
+  if (cap_path && !this->hw_mixer.apply_path(cfg.cap_mixer_path))
+    return false;
+  if (play_path && !this->hw_mixer.apply_path(cfg.play_mixer_path))
     return false;
   return true;
 }
 bool AgmBackend::setup_graphs(const engine_config &cfg) {
-  if (!this->agm_mixer.open(this->cfg.card_defs_xml, this->cfg.backend_conf_xml, this->cfg.virtual_card))
+  if (!this->agm_mixer.open(cfg.card_defs_xml, cfg.backend_conf_xml, cfg.virtual_card))
     return false;
-    return (this->agm_mixer.setup_graph(this->cfg.cap_virtual_device, this->cfg.physical_card,
-                                        this->cfg.cap_physical_device, true,
-                                        this->cfg.cap_graph_kvs, this->cfg.rate, this->cfg.cap_channels,
-                                        this->valid_bits(this->cfg.cap_format)) &&
-                    agm_mixer.setup_graph(this->cfg.play_virtual_device, this->cfg.physical_card,
-                                        this->cfg.play_physical_device, true,
-                                        this->cfg.play_graph_kvs, this->cfg.rate, this->cfg.play_channels,
-                                        this->valid_bits(this->cfg.play_format)))
+  return (this->agm_mixer.setup_graph(cfg.cap_virtual_device, cfg.physical_card,
+                                        cfg.cap_physical_device, true,
+                                        cfg.cap_graph_kvs, cfg.rate, cfg.cap_channels,
+                                        this->valid_bits(cfg.cap_format)) &&
+                    agm_mixer.setup_graph(cfg.play_virtual_device, cfg.physical_card,
+                                        cfg.play_physical_device, false,
+                                        cfg.play_graph_kvs, cfg.rate, cfg.play_channels,
+                                        this->valid_bits(cfg.play_format)));
 }
 pcm *AgmBackend::open_stream(unsigned int card, unsigned int device, unsigned int flags, pcm_config &config) {
-  const bool capture = falgs & PMC_IN;
+  const bool capture = flags & PCM_IN;
   const char *name = capture ? "capture" : "playback";
   const char *label = capture ? "cap" : "play";
-  pcm *stream = pcm_open(card, device, flags, &config)
+  pcm *stream = pcm_open(card, device, flags, &config);
   if (!pcm_is_ready(stream)) {
     fprintf(stderr, "FAIL: cannot open %s %u, %u: %s\n", name, card, device, pcm_get_error(stream));
     pcm_close(stream);

@@ -28,7 +28,7 @@ struct KaraokeSettings {
   float filter_ms; // the length of the canceller coefficients: latency + room tail.
   float music_level; // gain on the file.
   float start_gain_db; // the loop gain.
-}
+};
 
 
 class KaraokeEngine : public AudioEngine {
@@ -39,7 +39,7 @@ class KaraokeEngine : public AudioEngine {
      * @return a new instance of a KaraokeEngine.
      */
     explicit KaraokeEngine(const KaraokeSettings &settings)
-                          : settings(settings), gain_db(settings.start_gain_db);
+                          : settings(settings), gain_db(settings.start_gain_db) {}
     /**
      * Sets up before configuration in the main thread.
      * @param cfg are the engine configurations.
@@ -172,7 +172,7 @@ class KaraokeEngine : public AudioEngine {
     std::atomic<bool> limiter_on = false;
     std::atomic<float> avg_ms = 0.0f;
     std::atomic<float> max_ms = 0.0f;
-}
+};
 
 
 #endif // KARAOKE_ENGINE_H

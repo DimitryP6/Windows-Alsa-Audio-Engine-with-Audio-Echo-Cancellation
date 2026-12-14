@@ -10,7 +10,9 @@
  * KARAOKE: both of the above approaches, through the same filter.
  * 
  * Board: make.
- * Windows: 
+ * Windows: g++ -std=c++20 -Wall -O3 -ffast-math -march=native main.cpp engine.cpp karaoke_engine.cpp \
+ *          aec.cpp freq_shifter.cpp wav_io.cpp cli.cpp control.cpp windows_backend.cpp \
+ *          -lsndfile -lole32 -lavrt -o karaoke_app.exe
  * 
  * run: ./karaoke_app [-m mode] [-i file] [-t ms] [-g dB] [-p frames] [-n count] [-r rate] (-h for help)
  * keys (+ Enter): s/x for loop gain, space for mute, a for the canceller being in the loop,
@@ -76,12 +78,12 @@ static engine_config config = {
 };
 // Default karaoke settings, which the command line can change.
 static KaraokeSettings settings = {
-    .mode = MODE::AEC,
-    .inpput_file = "dry_percussions.wav",
+    .mode = Mode::AEC,
+    .input_file = "dry_percussions.wav",
     .filter_ms = 150.0f,
-    .music_leve = 0.5f,
-    start_gain_db = -30.0f,
-}
+    .music_level = 0.5f,
+    .start_gain_db = -30.0f,
+};
 /**
  * Stops the engine on Ctrl-C.
  */
@@ -109,9 +111,9 @@ static int install_sigint_handler()
 /**
  * Starts the audio thread.
  * @param engine is the engine to run.
- * @run_ok is where whether the run ended cleanly is written to.
+ * @param run_ok is where whether the run ended cleanly is written to.
  */
-static void start_engine(FilePlayerEngine *engine, bool *run_ok)
+static void start_engine(KaraokeEngine *engine, bool *run_ok)
 {
     void *handle = raise_audio_priority();
     *run_ok = engine->run();
@@ -121,7 +123,7 @@ static void start_engine(FilePlayerEngine *engine, bool *run_ok)
  * Starts the control thread.
  * @param engine is the engine that the keys control.
  */
-static void start_controls(FilePlayerEngine *engine)
+static void start_controls(KaraokeEngine *engine)
 {
     raise_control_priority();
     run_controls(engine);
@@ -142,9 +144,9 @@ int main(int argc, char **argv)
     printf("Echo / Feedback Canceller - modes %s\n\n", mode_names[static_cast<int>(settings.mode)]);
     // Try to set up the engine.
     engine = new KaraokeEngine(settings);
-    if (!engine->setup(cfg))
+    if (!engine->setup(config))
         return EXIT_FAILURE;
-    engine->configure(cfg);
+    engine->configure(config);
     if (!engine->is_ready())
         return EXIT_FAILURE;
     // Print settings after successful setup.
@@ -162,9 +164,9 @@ int main(int argc, char **argv)
     std::thread audio_thread(start_engine, engine, &run_ok);
     std::thread control_thread(start_controls, engine);
     audio_thread.join();
-    // Stop the control thread, which mayyy be blocked in getchar().
+    // Stop the control thread, which may be blocked in getchar().
 #ifdef _WIN32
-    control_thhread.detach(); // Windows does not support pthread cancel.
+    control_thread.detach(); // Windows does not support pthread cancel.
 #else
     const int cancel_ret = pthread_cancel(control_thread.native_handle());
     if (cancel_ret != 0)
@@ -173,12 +175,12 @@ int main(int argc, char **argv)
 
     control_thread.join();
 #endif
-    engine->save_recordings(cfg.rate);
+    engine->save_recordings(config.rate);
 #ifndef _WIN32
-    delete enginnen;
+    delete engine;
 #endif
-    if (!ru_ok)
-        returnn EXIT_FAILURE;
-    printf("\nEngine stopped cleanly :)\n")
+    if (!run_ok)
+        return EXIT_FAILURE;
+    printf("\nEngine stopped cleanly :)\n");
     return EXIT_SUCCESS;
 }

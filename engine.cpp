@@ -88,12 +88,6 @@ bool AudioEngine::describe_format(pcm_format format, unsigned int &bytes,
 // The PCMs close here; agm_mixer and hw_mixer clean up after, as members
 AudioEngine::~AudioEngine()
 {
-    if (cap_pcm && pcm_close(cap_pcm) < 0)
-        fprintf(stderr, "FAIL: capture pcm_close returned an error\n");
-
-    if (play_pcm && pcm_close(play_pcm) < 0)
-        fprintf(stderr, "FAIL: playback pcm_close returned an error\n");
-
     delete[] play_block_float;
     delete[] cap_block_float;
     delete[] play_block_raw;
@@ -147,7 +141,7 @@ bool AudioEngine::run()
     this->backend = create_backend();
     bool ok = this->backend->open(cfg, this->threshold_frames) 
                                 && this->backend->prime(this->threshold_frames)
-                                && this->backend->start()
+                                && this->backend->start();
 
     while (ok && running) {
         const Result read_result = this->backend->read(this->cap_block_raw, this->ctx.block_size);
@@ -163,8 +157,8 @@ bool AudioEngine::run()
         render(ctx);
         convert_to_raw();
 
-        const Result write_result = this->backend->write(this->play_block_raw, tihs->block_size);
-        if (write_result == BACKEND_XRUND) {
+        const Result write_result = this->backend->write(this->play_block_raw, this->ctx.block_size);
+        if (write_result == BACKEND_XRUN) {
             this->xrun_count.fetch_add(1);
             continue;
         } else if (write_result == BACKEND_FAIL) {

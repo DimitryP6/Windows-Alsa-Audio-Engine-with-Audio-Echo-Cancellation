@@ -3,17 +3,22 @@
 #include <cstring>
 
 
-Aec::Aec(unsigned int filter_len, float mu, float eps, double ema_alpha, double noise_power) {
+Aec::Aec(unsigned int filter_len, float mu, float eps, double ema_alpha, double noise_power)
+        : len(filter_len), mu(mu), eps(eps), ema_alpha(ema_alpha), noise_power(noise_power) {
   this->coeff = new float[this->len]();
   this->hist = new float[2*this->len]();
 }
-Aec:~Aec() {
+Aec::~Aec() {
   delete[] this->hist;
   delete[] this->coeff;
 }
 void Aec::reset() {
   std::memset(this->coeff, 0, sizeof(float) * this->len);
   std::memset(this->hist, 0, sizeof(float) * 2 * this->len);
+  this->pos = 0;
+  this->ref_energy = 0.0;
+  this->power_mic = 0.0;
+  this->power_error = 0.0;
 }
 double Aec::erle_db() const {
   return (10.0 * std::log10((this->power_mic + 1e-20) / (power_error + 1e-20)));
