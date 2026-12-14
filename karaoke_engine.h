@@ -98,7 +98,7 @@ class KaraokeEngine : public AudioEngine {
     bool shift_enabled() const { return this->shift_on.load(); }
     /**
      * Asks render() to zero the canceller's weights and history at the start
-     * of its next block.
+     * of its next period.
      */
     void request_reset() { this->reset_requested = true; }
     //------------------------ METRICS ------------------------
@@ -120,24 +120,24 @@ class KaraokeEngine : public AudioEngine {
      */
     float mic_level_db() const { return this->mic_db.load(); }
     /**
-     * Gets the power of the last block sent to the speaker.
+     * Gets the power of the last period sent to the speaker.
      * @return the output level in dBFS.
      */
     float out_level_db() const { return this->out_db.load(); }
     /**
      * Checks whether the limiter was reducing the output at the end of the
-     * last block, a sign the loop is close to howling.
+     * last period, a sign the loop is close to howling.
      * @return true if the limiter is active.
      */
     bool limiting() const { return this->limiter_on.load(); }
     /**
-     * Gets the average time render() has taken per block since the start.
+     * Gets the average time render() has taken per period since the start.
      * @return the average render time in milliseconds.
      */
     float render_avg_ms() const { return this->avg_ms.load(); }
     /**
-     * Gets the longest time render() has taken for one block. It must stay
-     * below the block's duration (20 ms at 960 frames, 48 kHz).
+     * Gets the longest time render() has taken for one period. It must stay
+     * below the period's duration (20 ms at 960 frames, 48 kHz).
      * @return the maximum render time in milliseconds.
      */
     float render_max_ms() const { return this->max_ms.load(); }
@@ -151,9 +151,9 @@ class KaraokeEngine : public AudioEngine {
     std::unique_ptr<FreqShifter> shifter;
     Limiter limiter{0.5f, 0.9995f};
     // Periods.
-    std::vector<float> mic_block, ref_block, err_block, out_block;
+    std::vector<float> mic_period, ref_period, err_period, out_period;
     // Ring of the last recorded seconds.
-    std::vector<float> rec_d, rec_e, rec_x;
+    std::vector<float> rec_desired, rec_error, rec_ref;
     size_t rec_pos = 0;
     bool rec_wrapped = false;
     // Render timing on the audio thread.
