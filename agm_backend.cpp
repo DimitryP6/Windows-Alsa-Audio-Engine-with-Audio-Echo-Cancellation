@@ -126,6 +126,9 @@ pcm *AgmBackend::open_stream(unsigned int card, unsigned int device, unsigned in
            config.period_count);
   printf("%s granted : %6u frames x %u\n", label, granted->period_size,
           granted->period_count);
+  if (granted->period_size == config.period_size &&
+      granted->period_count == config.period_count)
+    return stream;
   config.period_size  = granted->period_size;
   config.period_count = granted->period_count;
   if (pcm_set_config(stream, &config) != 0) {

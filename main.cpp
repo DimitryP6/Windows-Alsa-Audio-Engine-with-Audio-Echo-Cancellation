@@ -175,7 +175,8 @@ int main(int argc, char **argv)
 
     control_thread.join();
 #endif
-    engine->save_recordings(config.rate);
+    if (run_ok)
+        engine->save_recordings(config.rate);
 #ifndef _WIN32
     delete engine;
 #endif
