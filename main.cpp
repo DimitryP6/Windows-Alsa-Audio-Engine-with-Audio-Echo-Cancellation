@@ -83,24 +83,28 @@ static KaraokeSettings settings = {
     start_gain_db = -30.0f,
 }
 /**
- * 
+ * Stops the engine on Ctrl-C.
  */
 static void on_sigint(int)
 {
-    engine.stop();
+    if (engine)
+        engine->stop();
 }
 /**
- * 
+ * Installs on_sigint for Ctrl-C.
+ * @return 0 on success, -1 on failure.
  */
 static int install_sigint_handler()
 {
+#ifdef _WIN32
+    return (std::signal(SIGINT, on_sigint) == SIG_ERR) ? -1 : 0;
+#else
     struct sigaction sa = {};
-
     sa.sa_handler = on_sigint;
     sigemptyset(&sa.sa_mask);
     sa.sa_flags = SA_RESTART;
-
     return sigaction(SIGINT, &sa, nullptr);
+#endif
 }
 /**
  * Starts the audio thread.
